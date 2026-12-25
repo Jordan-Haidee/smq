@@ -21,3 +21,12 @@ Windows CPU, training seed 0, 50,000 transitions and 49,000 optimizer updates. D
 See tests/test_q3c.py for gradient, interpolation, action, episode boundary, optimizer, event and checkpoint checks.
 
 See the [100,000-step Pendulum-v1 comparison](benchmarks.md) for results across all four agents.
+
+## Initialization audit
+
+SMQ now initializes the control-point generator's output bias uniformly
+within ±1/√fan-in. The remaining biases stay zero. This breaks the
+initial coincidence at zero observations while limiting changes to the
+generator. The original benchmark above used zero biases throughout.
+See the [implementation audit](mountaincar-audit.md) for the controlled
+comparison and its limitations.

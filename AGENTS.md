@@ -20,6 +20,8 @@ Write all project documentation in English, including this guide, the README, al
 1. Before implementing each algorithm, read both the original paper and the corresponding source implementation under `references/`. Current reference directories include `ICNN/`, `NAF/`, `Q3C/`, and `RBF-DQN/`. If either source is missing, identify the missing material and obtain and read it before implementing that algorithm.
 2. Compare the paper and source code for Q-function parameterization, action constraints, maximization, training targets, and update order. Document any discrepancies and explain which behavior the implementation follows and why.
 3. For each algorithm, record the paper and source paths, map key equations to code, and describe tensor shapes, numerical stability measures, and validation methods.
+4. Trace the reference implementation through its helpers and experiment configuration. Check implicit defaults including weight and bias initialization, action scaling, exploration, clipping, schedules and target synchronization. Document deliberate deviations and identify any substitute reference implementation.
+5. Test the actual training update against an independently calculated small example. Include zero inputs, ties or coincident candidates where applicable, and verify that initialization avoids unintended symmetry. Exercise replay with reused observation arrays and all four combinations of termination and truncation. Reproduce suspected bugs with failing tests before fixing them and rerun the affected benchmarks.
 
 ## Gymnasium compatibility
 
