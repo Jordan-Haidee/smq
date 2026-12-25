@@ -1,6 +1,10 @@
 # SMQ Development Guide
 
-SMQ is a pure JAX library for structurally maximizable Q-functions. Use JAX for model computation, automatic differentiation, and training updates. Do not introduce PyTorch, Flax, or other high-level frameworks. Use Gymnasium for environment interaction.
+SMQ is a JAX library for structurally maximizable Q-functions. Keep the numerical core of each algorithm loop in pure JAX, including model computation, action maximization, target construction, differentiation, and parameter updates. Do not introduce PyTorch, Flax, or other high-level model frameworks.
+
+- You may use Optax to construct optimizers. Build the optimizer outside the loop and pass its state explicitly through the pure, JIT-compatible update function.
+- You may use Orbax Checkpoint to save and restore models and training state. Keep checkpoint I/O outside the numerical loop.
+- Use Gymnasium for environment interaction outside JIT-compiled computations.
 
 ## Documentation
 
