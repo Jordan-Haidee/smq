@@ -3,14 +3,14 @@ import jax.numpy as j
 import numpy as np
 import pytest
 
-from smq import ICNN, NAF
+from smq import ICNN, NAF, RBFDQN
 from smq.icnn import policies as icnn
 from smq.icnn.icnn import update as icnn_update
 from smq.naf import policies as naf
 from smq.naf.naf import update as naf_update
 
 
-@pytest.mark.parametrize("algo", [NAF, ICNN])
+@pytest.mark.parametrize("algo", [NAF, ICNN, RBFDQN])
 def test_training(algo, tmp_path):
     model = algo(
         seed=42,

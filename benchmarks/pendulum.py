@@ -4,10 +4,12 @@ from time import perf_counter
 import gymnasium as gym
 import numpy as np
 
-from smq import ICNN, NAF, Q3C
+from smq import ICNN, NAF, Q3C, RBFDQN
 
 
-def evaluate(model: Q3C | NAF | ICNN, env_id: str = "Pendulum-v1") -> list[float]:
+def evaluate(
+    model: Q3C | NAF | ICNN | RBFDQN, env_id: str = "Pendulum-v1"
+) -> list[float]:
     env = gym.make(env_id)
     scores = []
     for seed in range(100, 110):
@@ -25,7 +27,7 @@ def evaluate(model: Q3C | NAF | ICNN, env_id: str = "Pendulum-v1") -> list[float
 
 if __name__ == "__main__":
     parser = ArgumentParser()
-    algorithms = {a.__name__: a for a in (NAF, ICNN, Q3C)}
+    algorithms = {a.__name__: a for a in (NAF, ICNN, Q3C, RBFDQN)}
     parser.add_argument("--algo", choices=algorithms, default="Q3C")
     parser.add_argument("--steps", type=int, default=50000)
     parser.add_argument("--env", default="Pendulum-v1")
