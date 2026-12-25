@@ -36,7 +36,7 @@ Run `uv run python benchmarks/pendulum.py` for the [benchmark](docs/q3c.md). It 
 
 Run `uv run pytest` for tests. See [SMQ checkpoints](docs/checkpoints.md) for portability and continuation semantics.
 
-See the [100,000-step Pendulum-v1 comparison](docs/benchmarks.md) for results across all four agents.
+See the [100,000-step Pendulum-v1 and MountainCarContinuous-v0 benchmarks](docs/benchmarks.md) for results across all four agents.
 
 ## Package structure
 
