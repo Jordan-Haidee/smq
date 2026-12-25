@@ -23,10 +23,11 @@ def initialize(c: Config, obs: int, act: int, seed: int) -> State:
         )
 
     return initial_state(
+        c,
         tuple(
             network(k, n)
             for k, n in zip(random.split(random.PRNGKey(seed), 3), (1, act, act**2))
-        )
+        ),
     )
 
 

@@ -1,9 +1,10 @@
 from dataclasses import dataclass
 from functools import partial
-from typing import Any
+from typing import Any, cast
 
 import jax
 import jax.numpy as j
+import optax
 from jax import Array, lax, random
 
 from ..algorithms.policies import BasePolicy
@@ -41,7 +42,7 @@ def initialize(c: Config, obs: int, act: int, seed: int) -> State:
             }
         )
         prev = d = n
-    return initial_state(tuple(layers))
+    return initial_state(c, tuple(layers))
 
 
 def _project(p):
@@ -86,23 +87,24 @@ def action(c: Config, p: Any, x: Array) -> Array:
         lo, hi = lax.fori_loop(0, min(c.solver_steps, 24), bisect, (a - 1, a + 1))
         return (lo + hi) * 0.5
 
-    def ascend(i, carry):
-        u, m, v, best, score = carry
-        g = grad(u)
-        m = 0.9 * m + 0.1 * g
-        v = 0.999 * v + 0.001 * g * g
-        rate = 0.1 * j.sqrt(1 - 0.999 ** (i + 1)) / (1 - 0.9 ** (i + 1))
-        u = (u + rate * m / (j.sqrt(v) + 1e-8)).clip(-1, 1)
+    optimizer = optax.adam(0.1)
+
+    def ascend(_, carry):
+        u, opt_state, best, score = carry
+        # Minimize negative Q and project each candidate into the action box.
+        updates, opt_state = optimizer.update(-grad(u), opt_state, u)
+        u = cast(Array, optax.apply_updates(u, updates)).clip(-1, 1)
         value = q_value(p, x, u)
         return (
             u,
-            m,
-            v,
+            opt_state,
             j.where((value > score)[:, None], u, best),
             j.maximum(score, value),
         )
 
-    return lax.fori_loop(0, c.solver_steps, ascend, (a, a, a, a, q_value(p, x, a)))[3]
+    return lax.fori_loop(
+        0, c.solver_steps, ascend, (a, optimizer.init(a), a, q_value(p, x, a))
+    )[2]
 
 
 def maximum(c: Config, p: Any, x: Array) -> Array:

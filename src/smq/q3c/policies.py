@@ -1,12 +1,14 @@
 from dataclasses import dataclass
 from functools import partial
-from typing import Any, NamedTuple
+from typing import Any
 
 import jax
 import jax.numpy as j
+import optax
 from jax import Array, lax, random, tree
 
 from ..algorithms.policies import BasePolicy
+from ..algorithms.q_learning import State as QLearningState
 
 
 @dataclass(frozen=True)
@@ -61,12 +63,9 @@ class Config:
             raise ValueError("Invalid training coefficients")
 
 
-class State(NamedTuple):
-    params: Any
-    target: Any
-    first: Any
-    second: Any
-    count: Array
+@jax.tree_util.register_dataclass
+@dataclass(frozen=True)
+class State(QLearningState):
     key: Array
 
 
@@ -85,8 +84,7 @@ def initialize(c: Config, obs: int, act: int, seed: int) -> State:
 
     key, init = random.split(random.PRNGKey(seed))
     p = jax.vmap(critic)(random.split(init, 2))
-    z = tree.map(j.zeros_like, p)
-    return State(p, p, z, z, j.array(0, j.int32), key)
+    return State(p, p, optax.adam(c.learning_rate).init(p), key)
 
 
 def _mlp(layers, x):

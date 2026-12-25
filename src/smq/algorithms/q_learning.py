@@ -1,9 +1,10 @@
 from dataclasses import dataclass
 from functools import partial
-from typing import Any, NamedTuple
+from typing import Any, cast
 
 import jax
 import jax.numpy as j
+import optax
 from jax import Array, lax, random, tree
 
 
@@ -43,17 +44,21 @@ class Training:
             raise ValueError("Invalid coefficients")
 
 
-class State(NamedTuple):
+@jax.tree_util.register_dataclass
+@dataclass(frozen=True)
+class State:
     params: Any
     target: Any
-    first: Any
-    second: Any
-    count: Array
+    opt_state: optax.OptState
+
+    @property
+    def count(self) -> Array:
+        adam, _ = cast(tuple[optax.ScaleByAdamState, optax.EmptyState], self.opt_state)
+        return j.asarray(adam.count)
 
 
-def initial_state(p: Any) -> State:
-    zero = tree.map(j.zeros_like, p)
-    return State(p, p, zero, zero, j.array(0, j.int32))
+def initial_state(c: Training, p: Any) -> State:
+    return State(p, p, optax.adam(c.learning_rate).init(p))
 
 
 def weight(key: Array, m: int, n: int) -> Array:
@@ -63,6 +68,9 @@ def weight(key: Array, m: int, n: int) -> Array:
 def make_update(q_value, maximum, project=lambda p: p):
     @partial(jax.jit, static_argnums=0)
     def update(c: Training, state: State, batches: tuple) -> tuple[State, Array]:
+        optimizer = optax.adam(c.learning_rate)
+        clip = optax.clip_by_global_norm(c.max_grad_norm)
+
         def body(s, batch):
             x, u, r, y, terminal = batch
             # Freeze the greedy target throughout this semi-gradient step.
@@ -74,28 +82,14 @@ def make_update(q_value, maximum, project=lambda p: p):
                 return j.mean((q_value(p, x, u) - label) ** 2)
 
             value, g = jax.value_and_grad(loss)(s.params)
-            norm = j.sqrt(sum(j.sum(v * v) for v in tree.leaves(g)))
-            scale = j.minimum(1.0, c.max_grad_norm / (norm + 1e-6))
-            g = tree.map(lambda v: v * scale, g)
-            t = s.count + 1
-            m = tree.map(lambda m, g: 0.9 * m + 0.1 * g, s.first, g)
-            v = tree.map(lambda v, g: 0.999 * v + 0.001 * g * g, s.second, g)
-            p = tree.map(
-                lambda p, m, v: (
-                    p
-                    - c.learning_rate
-                    * (m / (1 - 0.9**t))
-                    / (j.sqrt(v / (1 - 0.999**t)) + 1e-8)
-                ),
-                s.params,
-                m,
-                v,
-            )
+            g, _ = clip.update(g, clip.init(s.params))
+            updates, opt_state = optimizer.update(g, s.opt_state, s.params)
+            p = optax.apply_updates(s.params, updates)
 
             # Project before averaging to preserve convexity in both networks.
             p = project(p)
             target = tree.map(lambda old, new: old + c.tau * (new - old), s.target, p)
-            return State(p, target, m, v, t), value
+            return State(p, target, opt_state), value
 
         result, losses = lax.scan(body, state, batches)
         return result, losses.mean()

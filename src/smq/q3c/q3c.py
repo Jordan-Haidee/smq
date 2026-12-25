@@ -3,6 +3,7 @@ from typing import ClassVar
 
 import jax
 import jax.numpy as j
+import optax
 from jax import Array, lax, random, tree
 
 from ..algorithms.buffers import ReplayBufferSamples
@@ -36,6 +37,9 @@ def update(
     )
     smooth = smoothing(c, step, horizon)
 
+    optimizer = optax.adam(c.learning_rate)
+    clip = optax.clip_by_global_norm(c.max_grad_norm)
+
     def body(s, batch):
         x, u, r, y, terminal = batch
         key, noise = random.split(s.key)
@@ -60,27 +64,14 @@ def update(
 
         def gradient(p):
             value, g = jax.value_and_grad(loss)(p)
-            norm = j.sqrt(sum(j.sum(v * v) for v in tree.leaves(g)))
-            scale = j.minimum(1.0, c.max_grad_norm / (norm + 1e-6))
-            return value, tree.map(lambda v: v * scale, g)
+            clipped, _ = clip.update(g, clip.init(p))
+            return value, clipped
 
         # Clip each critic independently so one large gradient cannot shrink both.
         values, g = jax.vmap(gradient)(s.params)
-        t = s.count + 1
-        m = tree.map(lambda m, g: 0.9 * m + 0.1 * g, s.first, g)
-        v = tree.map(lambda v, g: 0.999 * v + 0.001 * g * g, s.second, g)
-        p = tree.map(
-            lambda p, m, v: (
-                p
-                - c.learning_rate
-                * (m / (1 - 0.9**t))
-                / (j.sqrt(v / (1 - 0.999**t)) + 1e-8)
-            ),
-            s.params,
-            m,
-            v,
-        )
-        return State(p, target, m, v, t, key), values.sum()
+        updates, opt_state = optimizer.update(g, s.opt_state, s.params)
+        p = optax.apply_updates(s.params, updates)
+        return State(p, target, opt_state, key), values.sum()
 
     result, losses = lax.scan(body, state, batches)
     return result, losses.mean()

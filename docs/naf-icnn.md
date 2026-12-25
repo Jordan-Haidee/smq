@@ -38,8 +38,9 @@ to negative energy for both prediction and backup. We use p = 0.5 + 0.49999a
 to avoid log zero. This changes the unregularized objective in Eq. 16.
 
 For M=1, `action` bisects the decreasing derivative on [-1,1] for up to
-24 iterations (float32 precision). For M>1, projected Adam starts at zero
+24 iterations (float32 precision). For M>1, projected Optax Adam starts at zero
 and retains the best iterate per sample. Its default 24 steps are approximate.
+Optax adds epsilon after bias correction, so very small gradients can yield slightly different actions from the original solver.
 Set `solver_steps` to adjust the budget. We omit the optional bundle solver.
 
 ## Updates and validation
@@ -48,7 +49,7 @@ Set `solver_steps` to adjust the budget. We omit the optional bundle solver.
 The frozen label [B] is reward plus discounted target maximum unless
 terminated. Truncation alone keeps the final observation for bootstrapping.
 We minimize squared TD error with global gradient norm clipping instead
-of the ICNN code's unit TD clipping. Each step runs Adam, projects ICNN
+of the ICNN code's unit TD clipping. Each step runs Optax Adam, projects ICNN
 hidden-to-hidden and hidden-to-output weights to nonnegative values, then
 averages updated parameters into the target. This makes the ordering
 explicit where the ICNN graph fetches multiple updates together.
