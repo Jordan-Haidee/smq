@@ -36,8 +36,11 @@ def test_training(algo, tmp_path):
     path = tmp_path / "model.smq"
     model.save(path)
     copy = algo.load(path)
+    jax.tree.map(np.testing.assert_array_equal, model.state, copy.state)
     x = np.ones((3, 3), np.float32)
     np.testing.assert_array_equal(model.predict(x)[0], copy.predict(x)[0])
+    copy.learn(1)
+    assert int(copy.state.count) == 14
     model.env.close()
     copy.env.close()
 

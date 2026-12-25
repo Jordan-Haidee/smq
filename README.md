@@ -10,7 +10,7 @@ to check all tracked files.
 
 ## Quick start
 
-Pure JAX implementations of structurally maximizable Q-functions for Gymnasium.
+SMQ implements structurally maximizable Q-functions for Gymnasium with pure JAX training loops, Optax optimizers and Orbax checkpoints.
 
 Run `uv sync` from the repository root. Q3C, NAF and ICNN default to Pendulum-v1 and accept a Gymnasium ID or a single environment with vector floating-point Box observations and finite vector floating-point Box actions.
 
@@ -32,7 +32,7 @@ Swap Q3C for NAF or ICNN in the example above. See [NAF and ICNN](docs/naf-icnn.
 
 Pass training options such as `batch_size=64`, `hidden_sizes=(400, 300)`, `num_control_points=5`, `k=3` or `gradient_steps=2` directly to Q3C. See [Config](src/smq/q3c/policies.py) for defaults. Predict accepts one observation or a batch. Set deterministic to False for Gaussian exploration.
 
-Run `uv run python benchmarks/pendulum.py` for the [benchmark](docs/q3c.md). It writes runs/pendulum.smq and TensorBoard events under runs/Q3C. View them with `uv run tensorboard --logdir runs/Q3C`. Use a fresh log directory or a distinct tb_log_name in learn for independent runs.
+Run `uv run python benchmarks/pendulum.py` for the [benchmark](docs/q3c.md). It writes the checkpoint directory `runs/pendulum.smq` and TensorBoard events under runs/Q3C. View them with `uv run tensorboard --logdir runs/Q3C`. Use a fresh log directory or a distinct tb_log_name in learn for independent runs.
 
 Run `uv run pytest` for tests. See [SMQ checkpoints](docs/checkpoints.md) for portability and continuation semantics.
 
