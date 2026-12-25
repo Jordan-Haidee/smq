@@ -56,3 +56,38 @@ episode's return, length and end flags exactly. Local artifacts are under
 `runs/mountaincar-100k/`. To repeat the settings, add
 `--env MountainCarContinuous-v0` to the command above. The standard CLI
 checkpoint names can overlap across environments.
+
+## Implementation audit
+
+The tables above preserve the original zero-bias Q3C results. See the
+[replay and initialization audit](mountaincar-audit.md) for the 100k
+reruns, counts of goal transitions, and tests of episode boundaries.
+
+## Q3C exploration on MountainCarContinuous-v0
+
+Run `uv run python benchmarks/q3c_exploration.py` to reproduce the six
+100,000-step runs with training seed 0 and the generator output bias fix.
+The first 1,000 steps use uniform random actions. After warmup, Gaussian
+noise of standard deviation σ is added to the greedy action before clipping
+to [−1, 1]. Target smoothing noise stays at 0.2. The persistent variant
+holds only the perturbation for 40 steps, resetting it on episode boundaries.
+It draws fewer random numbers from the shared exploration and replay RNG,
+so minibatch indices can differ. Checkpoints are in `runs/q3c-exploration/`.
+
+Training goals count terminations in replay. First goal uses one-based
+environment steps. Evaluation disables noise and uses seeds 100–109.
+Returns show mean ± population SD across these ten episodes.
+
+| σ | Noise duration (steps) | First goal | Training goals | Max training position | Eval goals | Eval return |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.1 | 1 | — | 0 | −0.20333 | 0/10 | −1.026e−5 ± 1.69e−21 |
+| 0.2 | 1 | — | 0 | −0.20333 | 0/10 | −1.476e−4 ± 0 |
+| 0.3 | 1 | — | 0 | −0.04320 | 0/10 | −2.978e−5 ± 0 |
+| 0.5 | 1 | — | 0 | 0.32347 | 0/10 | −3.149e−7 ± 0 |
+| 1.0 | 1 | 40,944 | 41 | 0.48938 | 0/10 | −4.102 ± 1.626 |
+| 0.5 | 40 | 2,756 | 41 | 0.48580 | 0/10 | −15.118 ± 0.316 |
+
+Persistent noise produced the earliest goal in this seed. Neither of the
+two runs with goal experience reached the goal during final evaluation.
+Near-zero returns represent low action costs on unsuccessful episodes.
+These results provide no evidence for changing the default σ of 0.1.
