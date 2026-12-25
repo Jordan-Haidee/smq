@@ -1,0 +1,34 @@
+name: Pytest
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Pytest (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.15"
+          enable-cache: true
+          cache-python: true
+          # Keep downloaded wheels, including jaxlib, for the next runner.
+          prune-cache: false
+          cache-dependency-glob: |
+            uv.lock
+            .python-version
+
+      - name: Run pytest
+        run: uv run --locked pytest
