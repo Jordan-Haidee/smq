@@ -1,5 +1,15 @@
 # SMQ
 
+## Development
+
+After cloning, run `uv sync` and `uv run prek install` once per checkout.
+Before each commit, Ruff applies safe lint fixes and formats staged Python
+files. Then ty checks the whole project. If a hook edits files, review and
+stage the fixes before retrying the commit. Run `uv run prek run --all-files`
+to check all tracked files.
+
+## Quick start
+
 Pure JAX implementations of structurally maximizable Q-functions for Gymnasium.
 
 Run `uv sync` from the repository root. Q3C defaults to Pendulum-v1 and accepts a Gymnasium ID or a single environment with vector floating-point Box observations and finite vector floating-point Box actions.

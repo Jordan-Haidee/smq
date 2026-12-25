@@ -41,6 +41,8 @@ Use uv for all project management and command execution. Run these commands from
 | Task | Command |
 | --- | --- |
 | Sync the environment | `uv sync` |
+| Install Git hooks after cloning | `uv run prek install` |
+| Run all pre-commit checks | `uv run prek run --all-files` |
 | Add or remove a dependency | `uv add <package>` or `uv remove <package>` |
 | Add a development dependency | `uv add --dev <package>` |
 | Run tests | `uv run pytest` |
