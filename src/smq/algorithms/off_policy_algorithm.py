@@ -25,9 +25,11 @@ class OffPolicyAlgorithm(BaseAlgorithm):
             u = self.rng.uniform(-1, 1, self.m)
         else:
             u = self._action(np.asarray(x, np.float32)[None], False)[0]
+        # Some environments update the observation array in place during step.
+        obs = np.array(x, copy=True)
         y, r, term, trunc, _ = self.env.step(self._scale(u))
         # Keep the final observation and bootstrap through time limits.
-        self.replay_buffer.add(x, u, float(r), y, term)
+        self.replay_buffer.add(obs, u, float(r), y, term)
         return y, float(r), term or trunc
 
     def learn(

@@ -128,3 +128,24 @@ def test_train_log_checkpoint(tmp_path):
 def test_invalid_space():
     with pytest.raises(ValueError):
         Q3C(env="CartPole-v1")
+
+
+def test_q3c_twin_backup():
+    from dataclasses import replace
+
+    from smq.algorithms.buffers import ReplayBufferSamples
+
+    model = Q3C(hidden_sizes=(4,), gamma=0.5, separation_loss_coefficient=0.0)
+    zeros = jax.tree.map(j.zeros_like, model.state.params)
+    generator, scorer = zeros
+    # Constant targets give min(6, 4) regardless of the noisy selected action.
+    scorer = (*scorer[:-1], (scorer[-1][0], j.array([[6.0], [4.0]])))
+    model.state = replace(model.state, params=zeros, target=(generator, scorer))
+    model.num_timesteps = 1
+    x = np.zeros((1, 2, 3), np.float32)
+    batch = ReplayBufferSamples(
+        x, x[..., :1], np.ones((1, 2), np.float32), x, np.array([[0, 1]], np.float32)
+    )
+    # Two half-MSEs at Q=0, with labels 1 + 0.5 * 4 and 1.
+    np.testing.assert_allclose(model.train(batch, 10)["loss"], 5.0, rtol=1e-6)
+    model.env.close()

@@ -70,17 +70,26 @@ class State(QLearningState):
 
 
 def initialize(c: Config, obs: int, act: int, seed: int) -> State:
-    def mlp(key, sizes):
+    def mlp(key, sizes, *, generator=False):
         return tuple(
-            (random.uniform(r, (m, n), minval=-1.0, maxval=1.0) / j.sqrt(m), j.zeros(n))
-            for r, m, n in zip(random.split(key, len(sizes) - 1), sizes, sizes[1:])
+            # Independent biases break control-point symmetry at zero observations.
+            (
+                random.uniform(r, (m, n), minval=-1.0, maxval=1.0) / j.sqrt(m),
+                random.uniform(random.fold_in(r, 1), (n,), minval=-1.0, maxval=1.0)
+                / j.sqrt(m)
+                if generator and i == len(sizes) - 2
+                else j.zeros(n),
+            )
+            for i, (r, m, n) in enumerate(
+                zip(random.split(key, len(sizes) - 1), sizes, sizes[1:])
+            )
         )
 
     def critic(key):
         g, h = random.split(key)
-        return mlp(g, (obs, *c.hidden_sizes, c.num_control_points * act)), mlp(
-            h, (obs + act, *c.hidden_sizes, 1)
-        )
+        return mlp(
+            g, (obs, *c.hidden_sizes, c.num_control_points * act), generator=True
+        ), mlp(h, (obs + act, *c.hidden_sizes, 1))
 
     key, init = random.split(random.PRNGKey(seed))
     p = jax.vmap(critic)(random.split(init, 2))
