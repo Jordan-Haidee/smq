@@ -8,6 +8,8 @@ Write all project documentation in English, including this guide, the README, al
 
 ## Algorithm implementation
 
+- Use `references/stable-baselines3/` only for code organization and comment style. Never use its algorithm implementations as references for SMQ. Derive Q-function structure, action maximization, losses, targets and update order from each algorithm's original paper and corresponding source code.
+
 - Default to Gymnasium Pendulum-v1 for every algorithm, including examples, tests and training benchmarks. Allow explicit environment overrides.
 - Maximize JAX training throughput. JIT the numerical update, vectorize independent computations with vmap or batched operations, and use lax.scan or lax.fori_loop for repeated device-side work where appropriate. Minimize host transfers, synchronization and recompilation. Measure performance on the target hardware and verify numerical correctness.
 
@@ -25,7 +27,7 @@ Write all project documentation in English, including this guide, the README, al
 ## Package layout and comments
 
 - Give each algorithm its own package under `src/smq/<algorithm>/`, for example `src/smq/q3c/`. Export its public class from the package and from `smq`.
-- Put reusable modules in `src/smq/common/`. Keep algorithm-specific logic and defaults in the algorithm package.
+- Keep algorithm-independent utilities such as logging and checkpoints in `src/smq/common/`. Put shared training infrastructure in `src/smq/algorithms/`. Keep algorithm-specific logic and defaults in the algorithm package.
 - Follow the Stable-Baselines3 style of short English comments at the key steps of each algorithm. Explain the principle or reason behind non-obvious choices such as maximization, target construction, gradient flow and update order. Avoid narrating obvious operations. Keep derivations in `docs/`.
 
 ## Code and tests
