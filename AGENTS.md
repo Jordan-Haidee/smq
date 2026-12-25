@@ -12,6 +12,13 @@ Write all project documentation in English, including this guide, the README, al
 2. Compare the paper and source code for Q-function parameterization, action constraints, maximization, training targets, and update order. Document any discrepancies and explain which behavior the implementation follows and why.
 3. For each algorithm, record the paper and source paths, map key equations to code, and describe tensor shapes, numerical stability measures, and validation methods.
 
+## Gymnasium compatibility
+
+- Every algorithm must support Gymnasium-compatible environments for training and evaluation. Document the supported observation and action spaces and validate them against `env.observation_space` and `env.action_space`.
+- Unpack `env.reset(seed=seed)` as `(observation, info)` and `env.step(action)` as `(next_observation, reward, terminated, truncated, info)`.
+- End the episode when either flag is true. Keep the flags separate when computing Q-learning targets. Disable bootstrapping on termination and bootstrap from the final observation on truncation alone.
+- Test each algorithm with a compatible environment and cover both termination and truncation.
+
 ## Code and tests
 
 - Place library code in `src/smq/`. Prefer relative imports within the package and annotate public interfaces.
