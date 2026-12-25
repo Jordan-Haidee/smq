@@ -12,7 +12,7 @@ to check all tracked files.
 
 Pure JAX implementations of structurally maximizable Q-functions for Gymnasium.
 
-Run `uv sync` from the repository root. Q3C defaults to Pendulum-v1 and accepts a Gymnasium ID or a single environment with vector floating-point Box observations and finite vector floating-point Box actions.
+Run `uv sync` from the repository root. Q3C, NAF and ICNN default to Pendulum-v1 and accept a Gymnasium ID or a single environment with vector floating-point Box observations and finite vector floating-point Box actions.
 
 ```python
 from smq import Q3C
@@ -28,8 +28,21 @@ action, _ = loaded.predict(obs, deterministic=True)
 loaded.env.close()
 ```
 
-Pass training options such as `batch_size=64`, `hidden_sizes=(400, 300)`, `num_control_points=5`, `k=3` or `gradient_steps=2` directly to Q3C. See [Config](src/smq/q3c/core.py) for defaults. Predict accepts one observation or a batch. Set deterministic to False for Gaussian exploration.
+Swap Q3C for NAF or ICNN in the example above. See [NAF and ICNN](docs/naf-icnn.md) for implementation details and benchmarks.
+
+Pass training options such as `batch_size=64`, `hidden_sizes=(400, 300)`, `num_control_points=5`, `k=3` or `gradient_steps=2` directly to Q3C. See [Config](src/smq/q3c/policies.py) for defaults. Predict accepts one observation or a batch. Set deterministic to False for Gaussian exploration.
 
 Run `uv run python benchmarks/pendulum.py` for the [benchmark](docs/q3c.md). It writes runs/pendulum.smq and TensorBoard events under runs/Q3C. View them with `uv run tensorboard --logdir runs/Q3C`. Use a fresh log directory or a distinct tb_log_name in learn for independent runs.
 
 Run `uv run pytest` for tests. See [SMQ checkpoints](docs/checkpoints.md) for portability and continuation semantics.
+
+## Package structure
+
+SMQ follows the algorithm and policy separation in Stable-Baselines3.
+Use `references/stable-baselines3/stable_baselines3/` only for code organization and comment style. Each SMQ algorithm follows its own paper and corresponding source implementation.
+
+- `smq/algorithms/base_class.py` handles spaces, prediction and checkpoints.
+- `smq/algorithms/off_policy_algorithm.py` collects transitions, samples replay and calls each agent's `train` method. The ring buffer lives in `buffers.py`.
+- `smq/algorithms/q_learning.py` shares the single-critic JAX update between NAF and ICNN. Q3C defines its own twin-critic update.
+- Each algorithm package pairs `policies.py` with its training module, e.g. `naf/naf.py`. Policies receive explicit parameters and return normalized actions.
+- `smq/common/` contains algorithm-independent logging and checkpoint utilities.

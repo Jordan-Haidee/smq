@@ -5,9 +5,10 @@ import numpy as np
 import pytest
 from tensorboard.backend.event_processing.event_accumulator import EventAccumulator
 
-from smq import Q3C
+from smq import ICNN, NAF, Q3C
 from smq.common.checkpoint import read_checkpoint, restore_state
-from smq.q3c.core import bellman, greedy, interpolate, repulsion
+from smq.q3c.policies import greedy, interpolate
+from smq.q3c.q3c import bellman, repulsion
 
 
 def test_greedy_and_filter():
@@ -55,13 +56,14 @@ class OneStep(gym.Env):
 
 
 @pytest.mark.parametrize("terminal", [True, False])
-def test_episode_flags(terminal):
+@pytest.mark.parametrize("algorithm", [Q3C, NAF, ICNN])
+def test_episode_flags(terminal, algorithm):
     env = OneStep(terminal)
-    model = Q3C(env=env, seed=2, buffer_size=4)
+    model = algorithm(env=env, seed=2, buffer_size=4)
     model.learn(3)
     assert env.resets == 4
-    assert model._buffer is not None
-    _, _, r, y, end = model._buffer
+    assert model.replay_buffer is not None
+    _, _, r, y, end = model.replay_buffer.data
     np.testing.assert_array_equal(y[:3], 1.0)
     np.testing.assert_allclose(
         bellman(j.array(r[:3]), j.array(end[:3]), j.array(y[:3, 0]), 0.5),

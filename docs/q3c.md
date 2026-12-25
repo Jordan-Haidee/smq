@@ -2,7 +2,7 @@
 
 The reference is references/Q3C/paper.pdf, sections 3–4 and Algorithm 1. Under references/Q3C/code/ the comparison uses q3c/model/policies.py, q3c/model/q3c.py, q3c/utils/separation_loss_functions.py, q3c/utils/smoothing_decay_functions.py and configs/hydra_sb3_q3c_hyperparams.yaml.
 
-## Mapping to src/smq/q3c/core.py
+## Mapping to [policies](../src/smq/q3c/policies.py) and [training](../src/smq/q3c/q3c.py)
 
 - points implements the two-stage architecture in section 4.2. For observations [B,D] a tanh generator yields [B,N,A] normalized actions. A shared ReLU MLP scores each state-action pair, producing [B,N] per critic. The environment adapter maps [-1,1] to each physical Box interval.
 - interpolate implements equations (3)–(4) with normalized score gaps, squared Euclidean distances floored at 1e-6 and an additional 1e-6 in the denominator. The top k weights select raw scores. All points are used directly when k=N. The source calls its schedule exponential but computes the square of remaining progress, which we follow.
