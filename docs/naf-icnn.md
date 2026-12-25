@@ -78,3 +78,5 @@ logging and synchronization. Evaluation and saving are excluded.
 | ICNN | −1303.4 ± 280.7 | −164.0 ± 68.5 | 32.35 | 618 |
 
 One training seed cannot establish a performance ranking across runs.
+
+See the [100,000-step Pendulum-v1 comparison](benchmarks.md) for results across all four agents.

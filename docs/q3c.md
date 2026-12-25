@@ -19,3 +19,5 @@ Run `uv run python benchmarks/pendulum.py`. The CPU configuration uses one envir
 Windows CPU, training seed 0, 50,000 transitions and 49,000 optimizer updates. Deterministic evaluation used seeds 100–109 before and after training. Mean return ± population standard deviation improved from −1234.93 ± 246.86 to −207.06 ± 76.95. Reloading reproduced the final mean. Training took 54.64 seconds (915 steps/s), including update compilation, logging and final synchronization. Evaluation warmed inference before timing. This single training seed measures a local run and cannot establish performance across seeds.
 
 See tests/test_q3c.py for gradient, interpolation, action, episode boundary, optimizer, event and checkpoint checks.
+
+See the [100,000-step Pendulum-v1 comparison](benchmarks.md) for results across all four agents.
