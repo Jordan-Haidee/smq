@@ -8,6 +8,9 @@ Write all project documentation in English, including this guide, the README, al
 
 ## Algorithm implementation
 
+- Default to Gymnasium Pendulum-v1 for every algorithm, including examples, tests and training benchmarks. Allow explicit environment overrides.
+- Maximize JAX training throughput. JIT the numerical update, vectorize independent computations with vmap or batched operations, and use lax.scan or lax.fori_loop for repeated device-side work where appropriate. Minimize host transfers, synchronization and recompilation. Measure performance on the target hardware and verify numerical correctness.
+
 1. Before implementing each algorithm, read both the original paper and the corresponding source implementation under `references/`. Current reference directories include `ICNN/`, `NAF/`, `Q3C/`, and `RBF-DQN/`. If either source is missing, identify the missing material and obtain and read it before implementing that algorithm.
 2. Compare the paper and source code for Q-function parameterization, action constraints, maximization, training targets, and update order. Document any discrepancies and explain which behavior the implementation follows and why.
 3. For each algorithm, record the paper and source paths, map key equations to code, and describe tensor shapes, numerical stability measures, and validation methods.
@@ -18,6 +21,12 @@ Write all project documentation in English, including this guide, the README, al
 - Unpack `env.reset(seed=seed)` as `(observation, info)` and `env.step(action)` as `(next_observation, reward, terminated, truncated, info)`.
 - End the episode when either flag is true. Keep the flags separate when computing Q-learning targets. Disable bootstrapping on termination and bootstrap from the final observation on truncation alone.
 - Test each algorithm with a compatible environment and cover both termination and truncation.
+
+## Package layout and comments
+
+- Give each algorithm its own package under `src/smq/<algorithm>/`, for example `src/smq/q3c/`. Export its public class from the package and from `smq`.
+- Put reusable modules in `src/smq/common/`. Keep algorithm-specific logic and defaults in the algorithm package.
+- Follow the Stable-Baselines3 style of short English comments at the key steps of each algorithm. Explain the principle or reason behind non-obvious choices such as maximization, target construction, gradient flow and update order. Avoid narrating obvious operations. Keep derivations in `docs/`.
 
 ## Code and tests
 
