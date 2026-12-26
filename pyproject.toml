@@ -1,6 +1,6 @@
 [project]
 name = "smq"
-version = "0.1.0"
+version = "0.1.1"
 description = "Structurally maximizable Q-function algorithm library, implemented in pure JAX"
 readme = "README.md"
 authors = [
