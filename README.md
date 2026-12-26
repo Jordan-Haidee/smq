@@ -28,6 +28,8 @@ action, _ = loaded.predict(obs, deterministic=True)
 loaded.env.close()
 ```
 
+Use `NAF(variant="bnaf")` to select bounded NAF. Available variants are `naf` (default), `bnaf`, `rb-bnaf` and `gb-bnaf`.
+
 Swap Q3C for NAF, ICNN or [RBFDQN](docs/rbfdqn.md) in the example above. See [NAF and ICNN](docs/naf-icnn.md) for implementation details and benchmarks.
 
 Pass training options such as `batch_size=64`, `hidden_sizes=(400, 300)`, `num_control_points=5`, `k=3` or `gradient_steps=2` directly to Q3C. See [Config](src/smq/q3c/policies.py) for defaults. Predict accepts one observation or a batch. Set deterministic to False for Gaussian exploration.

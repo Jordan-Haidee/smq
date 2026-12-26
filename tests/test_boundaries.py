@@ -1,4 +1,5 @@
 from dataclasses import replace
+from functools import partial
 
 import gymnasium as gym
 import jax
@@ -30,7 +31,18 @@ class ReusedObservation(gym.Env):
         return self.obs, 1.0, self.resets >= 2, self.obs[0] == 2 or self.resets == 3, {}
 
 
-@pytest.mark.parametrize("algorithm", [Q3C, NAF, ICNN, RBFDQN])
+@pytest.mark.parametrize(
+    "algorithm",
+    [
+        Q3C,
+        NAF,
+        ICNN,
+        RBFDQN,
+        partial(NAF, variant="bnaf"),
+        partial(NAF, variant="rb-bnaf"),
+        partial(NAF, variant="gb-bnaf", g=((0.0,), (1.0,))),
+    ],
+)
 def test_transition_and_backup(algorithm):
     env = ReusedObservation()
     model = algorithm(env=env, buffer_size=4, hidden_sizes=(8,))

@@ -1,3 +1,4 @@
+from functools import lru_cache, partial
 from typing import ClassVar
 
 import jax
@@ -8,7 +9,14 @@ from ..algorithms.policies import BasePolicy
 from ..algorithms.q_learning import make_update
 from .policies import Config, MlpPolicy, maximum, q_value
 
-update = make_update(q_value, maximum)
+
+@lru_cache(maxsize=32)
+def _configured_update(config: Config):
+    return make_update(partial(q_value, c=config), maximum)
+
+
+def update(c: Config, state, batches):
+    return _configured_update(c)(c, state, batches)
 
 
 class NAF(OffPolicyAlgorithm):
