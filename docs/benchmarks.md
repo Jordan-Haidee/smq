@@ -91,3 +91,58 @@ Persistent noise produced the earliest goal in this seed. Neither of the
 two runs with goal experience reached the goal during final evaluation.
 Near-zero returns represent low action costs on unsuccessful episodes.
 These results provide no evidence for changing the default σ of 0.1.
+
+## NAF variants on two environments
+
+[Benchmark script](../benchmarks/naf_control.py) · [All 160 evaluation episodes](naf-episodes.csv) · [Critic definitions](naf-icnn.md)
+
+Each of the eight runs started from scratch with training seed 0 and ran
+for 100,000 steps. The tables give deterministic returns over reset seeds
+100–109 before and after training. SD measures variation across the ten
+episodes. A single training seed cannot establish a ranking across runs.
+
+### Pendulum-v1
+
+| Variant | Initial mean | Final mean ± SD | Seconds | Steps/s |
+| --- | ---: | ---: | ---: | ---: |
+| NAF | -1378.64 | -184.50 ± 71.98 | 60.92 | 1641 |
+| BNAF | -1479.09 | -187.68 ± 68.77 | 63.38 | 1578 |
+| RB-BNAF | -1479.09 | -167.45 ± 72.00 | 54.88 | 1822 |
+| GB-BNAF | -1598.26 | -402.55 ± 94.26 | 46.24 | 2163 |
+
+RB-BNAF had the highest final mean and GB-BNAF trained fastest. Every
+evaluation lasted 200 steps. The normalized control settings were dt = 0.05,
+r = 0.08 and g = (0, 0, 6)ᵀ.
+
+### MountainCarContinuous-v0
+
+| Variant | Initial mean | Final mean ± SD | Goals | Seconds | Steps/s |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| NAF | -0.06327 | -5.976e-5 ± 0 | 0/10 | 60.05 | 1665 |
+| BNAF | -0.30723 | -1.358e-6 ± 0 | 0/10 | 62.51 | 1600 |
+| RB-BNAF | -0.30723 | -1.295e-7 ± 0 | 0/10 | 53.54 | 1868 |
+| GB-BNAF | -6.914e-5 | -1.420e-10 ± 0 | 0/10 | 39.51 | 2531 |
+
+All 40 final episodes timed out after 999 steps. The near-zero returns
+indicate minimal control effort. Each run logged 100 completed training
+episodes and zero positive training returns. We used dt = 1 and r = 0.1
+for the per-step action penalty. GB-BNAF uses g = (0.0015, 0.0015)ᵀ as
+a local approximation because the velocity increment also changes position
+in the same step. This ignores clipping and wall collisions.
+
+### Reproduction
+
+Run the following with a fresh output directory.
+
+```sh
+uv run python benchmarks/naf_control.py --steps 100000 --seed 0 --out runs/naf-repeat
+```
+
+Runs were sequential on an Intel Core i5-10300H with JAX 0.12.2 on CPU
+and Gymnasium 1.4.0. Timing includes warmup, update compilation, interaction,
+TensorBoard logging and synchronization inside `learn`. Evaluation and
+checkpoint I/O are excluded. All logged losses were finite. Restoring each
+checkpoint reproduced the step count and all ten final returns, lengths and
+end flags exactly. The original local artifacts are under
+`runs/naf-comparison/<environment>-<variant>/` with `results.json`,
+`model.smq` and the `NAF/` TensorBoard logs.
